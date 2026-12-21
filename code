@@ -1,0 +1,467 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#101b2d">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="apple-mobile-web-app-title" content="Box Breathe">
+
+<link rel="manifest" href="./manifest.json">
+
+<link rel="icon" href="./icon.svg">
+
+<title>Box Breathe</title>
+
+<style>
+
+* { box-sizing:border-box; }
+
+body {
+
+ margin:0;
+
+ min-height:100vh;
+
+ background:linear-gradient(160deg,#203956,#101b2d);
+
+ color:white;
+
+ font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+
+ display:flex;
+
+ justify-content:center;
+
+ align-items:center;
+
+ padding:20px;
+
+}
+
+.app {
+
+ width:100%;
+
+ max-width:420px;
+
+ text-align:center;
+
+}
+
+h1 { font-size:32px; margin-bottom:8px; }
+
+.subtitle { color:#aab8ca; margin-bottom:35px; }
+
+.circle {
+
+ width:230px;
+
+ height:230px;
+
+ border:2px solid #8de4c1;
+
+ border-radius:30px;
+
+ margin:30px auto;
+
+ display:flex;
+
+ align-items:center;
+
+ justify-content:center;
+
+}
+
+.orb {
+
+ width:105px;
+
+ height:105px;
+
+ border-radius:25px;
+
+ background:#8de4c1;
+
+ box-shadow:0 0 45px #8de4c166;
+
+ transition:transform 1s linear;
+
+}
+
+.inhale { transform:scale(1.35); }
+
+.exhale { transform:scale(.75); }
+
+.phase {
+
+ color:#8de4c1;
+
+ font-size:22px;
+
+ font-weight:bold;
+
+}
+
+.counter {
+
+ font-size:55px;
+
+ font-weight:bold;
+
+ margin:15px;
+
+}
+
+button,select {
+
+ border:none;
+
+ border-radius:13px;
+
+ padding:15px;
+
+ font-size:16px;
+
+ font-weight:bold;
+
+}
+
+button {
+
+ background:#8de4c1;
+
+ color:#10251f;
+
+ cursor:pointer;
+
+}
+
+.controls {
+
+ display:flex;
+
+ gap:10px;
+
+ justify-content:center;
+
+ margin-top:25px;
+
+}
+
+.controls button { flex:1; }
+
+.secondary {
+
+ background:#314761;
+
+ color:white;
+
+}
+
+.settings {
+
+ margin-top:35px;
+
+ padding:20px;
+
+ background:#192b43;
+
+ border-radius:18px;
+
+}
+
+.settings select {
+
+ margin:10px;
+
+ background:#314761;
+
+ color:white;
+
+}
+
+.reminder {
+
+ color:#8de4c1;
+
+ font-size:13px;
+
+ margin-top:15px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+<h1>Box Breathe</h1>
+
+<div class="subtitle">Pause. Reset. Find your balance.</div>
+
+<div class="phase" id="phase">Ready</div>
+
+<div class="circle">
+
+<div class="orb" id="orb"></div>
+
+</div>
+
+<div class="counter" id="counter">4</div>
+
+<div id="instruction">Take a moment for yourself.</div>
+
+<div class="controls">
+
+<button onclick="start()">Start</button>
+
+<button class="secondary" onclick="pause()">Pause</button>
+
+<button class="secondary" onclick="reset()">Reset</button>
+
+</div>
+
+<div class="settings">
+
+<h3>Breathing Settings</h3>
+
+<label for="duration">Seconds per phase</label><br>
+
+<select id="duration" onchange="reset()">
+
+<option value="3">3 seconds</option>
+
+<option value="4" selected>4 seconds</option>
+
+<option value="5">5 seconds</option>
+
+<option value="6">6 seconds</option>
+
+</select>
+
+<hr>
+
+<h3>Gentle Reminders</h3>
+
+<select id="reminder">
+
+<option value="0">Off</option>
+
+<option value="30">Every 30 minutes</option>
+
+<option value="60">Every hour</option>
+
+<option value="120">Every 2 hours</option>
+
+</select>
+
+<button onclick="setReminder()">Save Reminder</button>
+
+<div class="reminder" id="reminderStatus"></div>
+
+</div>
+
+<p style="color:#8294aa;font-size:12px;margin-top:30px">
+
+Breathe comfortably. Never force your breathing.
+
+</p>
+
+</div>
+
+<script>
+
+const phases = [
+
+ {name:"Inhale",instruction:"Breathe in gently",type:"inhale"},
+
+ {name:"Hold",instruction:"Hold comfortably",type:"hold"},
+
+ {name:"Exhale",instruction:"Breathe out slowly",type:"exhale"},
+
+ {name:"Hold",instruction:"Rest before breathing in",type:"hold"}
+
+];
+
+let index=0;
+
+let count=4;
+
+let interval=null;
+
+let running=false;
+
+let reminderInterval=null;
+
+const phase=document.getElementById("phase");
+
+const counter=document.getElementById("counter");
+
+const instruction=document.getElementById("instruction");
+
+const orb=document.getElementById("orb");
+
+function duration(){
+
+ return Number(document.getElementById("duration").value);
+
+}
+
+function update(){
+
+ phase.textContent=phases[index].name;
+
+ counter.textContent=count;
+
+ instruction.textContent=phases[index].instruction;
+
+ orb.className="orb";
+
+ if(phases[index].type==="inhale"){
+
+   orb.classList.add("inhale");
+
+ }
+
+ if(phases[index].type==="exhale"){
+
+   orb.classList.add("exhale");
+
+ }
+
+}
+
+function tick(){
+
+ count--;
+
+ if(count<=0){
+
+   index=(index+1)%4;
+
+   count=duration();
+
+ }
+
+ update();
+
+}
+
+function start(){
+
+ if(running)return;
+
+ running=true;
+
+ if(count<=0)count=duration();
+
+ update();
+
+ interval=setInterval(tick,1000);
+
+}
+
+function pause(){
+
+ running=false;
+
+ clearInterval(interval);
+
+ interval=null;
+
+}
+
+function reset(){
+
+ pause();
+
+ index=0;
+
+ count=duration();
+
+ phase.textContent="Ready";
+
+ counter.textContent=count;
+
+ instruction.textContent="Take a moment for yourself.";
+
+ orb.className="orb";
+
+}
+
+function setReminder(){
+
+ clearInterval(reminderInterval);
+
+ reminderInterval=null;
+
+ const minutes=Number(document.getElementById("reminder").value);
+
+ if(minutes===0){
+
+   document.getElementById("reminderStatus").textContent="Reminders off.";
+
+   return;
+
+ }
+
+ reminderInterval=setInterval(()=>{
+
+   const message="Time for a breathing break.";
+
+   document.getElementById("reminderStatus").textContent=message;
+
+   if("Notification" in window &&
+
+      Notification.permission==="granted"){
+
+     new Notification("Box Breathe",{body:message});
+
+   }
+
+ },minutes*60000);
+
+ document.getElementById("reminderStatus").textContent=
+
+ "Reminder enabled while the app is open.";
+
+ if("Notification" in window && Notification.permission==="default"){
+
+   Notification.requestPermission();
+
+ }
+
+}
+
+if("serviceWorker" in navigator){
+
+ window.addEventListener("load",()=>{
+
+   navigator.serviceWorker.register("./sw.js");
+
+ });
+
+}
+
+reset();
+
+</script>
+
+</body>
+
+</html>
